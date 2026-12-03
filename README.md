@@ -1,6 +1,6 @@
 # Smart Wireless Switch for Apple Home
 
-Here you will find the firmware and schematic of a smart wireless switch for Apple Home. For any questions, welcome to my [Telegram channel](t.me/drone_tales).
+Here you will find the firmware and schematic of a smart wireless switch for Apple Home. For any questions, welcome to my [Telegram channel](https://t.me/drone_tales).
 
 **Components used**
 
