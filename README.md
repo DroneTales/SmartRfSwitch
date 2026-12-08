@@ -1,12 +1,21 @@
-# Smart Wireless Switch for Apple Home
+# Smart RF Switch for Apple Home
+
+![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)
+![Platform: ESP32-C3](https://img.shields.io/badge/platform-ESP32--C3-informational)
+![Connectivity: 433 MHz + Wi-Fi](https://img.shields.io/badge/connectivity-433%20MHz%20%2B%20Wi--Fi-informational)
+![Firmware: HomeSpan](https://img.shields.io/badge/firmware-HomeSpan-success)
+![OTA: enabled](https://img.shields.io/badge/OTA-enabled-success)
+![Apple Home: HomeKit](https://img.shields.io/badge/Apple%20Home-HomeKit-success)
 
 A 433 MHz wireless switch and relay set from the shop, with an ESP32 slipped in between — so the lamp is switched both
 from the wall button you already have and from Apple Home. No neutral wire at the switch, no gateway, no cloud.
 
-- Wall button: battery powered, talks to the relay over 433 MHz, no wires at all.
-- Relay: hides at the lamp and does the actual switching.
-- ESP32: sits between the relay's controller and its output transistor, through two optocouplers.
-- Case: 3D-printed, the models are in this repository.
+<img width="1280" height="640" alt="Smart RF Switch for Apple Home" src=".github/social-preview.png" />
+
+- **Wall button** — battery powered, talks to the relay over 433 MHz, no wires at all.
+- **Relay** — hides at the lamp and does the actual switching.
+- **ESP32** — sits between the relay's controller and its output transistor, through two optocouplers.
+- **Case** — 3D-printed; the models are in this repository.
 
 Files worth knowing about: [wiring/](wiring) — schematic and Fritzing source, [3d models/](3d%20models) — case and lid.
 Questions are welcome in my [Telegram channel](https://t.me/drone_tales).
@@ -18,21 +27,27 @@ Questions are welcome in my [Telegram channel](https://t.me/drone_tales).
 
 **Components used**
 
-- Wireless switch and relay set (433 MHz) - 1 pc. — the relay is modified, the button is reused as is
+- Wireless switch and relay set (433 MHz) - 1 pc. — the relay is modified; the RF wall button is reused as is
 - ESP32C3FN4 Super Mini - 1 pc.
-- 2N3904 transistor - 2 pcs. — the two optocoupler channels
+- 2N3904 transistor - 2 pcs. — driver for the LED in the service button
 - NEC2561 optocoupler - 2 pcs. — one for each direction between the relay board and the ESP32
-- Button with a built-in LED - 1 pc. — the new wall switch
+- Button with a built-in LED - 1 pc. — the HomeSpan service button on the case
 - 1 kΩ resistor - 4 pcs.
 - 10 kΩ resistor - 3 pcs.
 - 150 Ω resistor - 1 pc.
 - 330 Ω resistor - 1 pc.
+- Perfboard or adapter PCB - 1 pc.
+- Hookup wire - as needed
 - 5 V 1 A power supply - 1 pc. — **must be isolated from the mains**
+
+**Tools**
+
+- Soldering iron, multimeter, oscilloscope, 3D printer.
 
 **Arduino libraries used**
 
-- esp32 by Espressif Systems - 3.3.7
-- HomeSpan - 2.1.7
+- esp32 by Espressif Systems (board) 3.3.12
+- HomeSpan 2.1.8
 
 **Arduino IDE settings**
 
@@ -45,10 +60,24 @@ Questions are welcome in my [Telegram channel](https://t.me/drone_tales).
 - Flash Mode: QIO
 - Flash Size: 4MB (32Mb)
 - JTAG Adapter: Disabled
-- Partition Scheme: Huge APP (3MB No OTA/1MB SPIFFS)
+- Partition Scheme: No FS 4MB (2MB APP x2)
 - Upload Speed: 921600
 - Zigbee Mode: Disabled
 - Programmer: Esptool
+
+### Videos
+
+1. [Apple Home: A Smart Wireless Switch for Pennies](https://youtu.be/C4awq37Im1w) — converting a cheap 433 MHz radio relay into a smart switch for Apple Home. Russian audio, English subtitles available.
+
+## Features
+
+- Native HomeKit lamp over Wi-Fi (HAP), paired directly with Apple Home.
+- The original battery-powered wall button keeps working over 433 MHz.
+- The Home app adds Siri, scenes and automations.
+- The ESP32 holds the only state, so the wall button and the Home app do not fight each other.
+- OTA firmware updates over Wi-Fi, with rollback if a new image does not start.
+- 3D-printed case; no changes to the wall wiring.
+- No gateway, no cloud, no account.
 
 ## How it works
 
@@ -62,8 +91,10 @@ removed, which cuts the controller off from the transistor and gives us two sepa
 Both points go to the adapter board through optocouplers, one per direction, so the ESP32 never touches the mains side
 electrically:
 
-- **Relay → ESP32:** the controller output is read on GPIO10. Any change of this level means the wall button was
-  pressed, so the firmware toggles its own state;
+- **Relay → ESP32:** the controller output is read on GPIO10. A change of this level means the wall button was
+  pressed, so the firmware toggles its own state. Changes closer than `TIME_BETWEEN_PULSES` (1 s) are ignored, so
+  contact bounce and RF noise do not produce several toggles; the trade-off is that a second press within 1 s is
+  treated as one.
 - **ESP32 → relay:** GPIO3 drives the base of Q1, so the firmware can switch the relay regardless of what the
   original controller is doing.
 
@@ -82,10 +113,19 @@ The full schematic, editable in [Fritzing](https://fritzing.org/), is in `wiring
 | J2 | RELAY SWITCH | base of Q1 on the relay board (bottom pad of R3), driven by GPIO3 |
 | J2 | RELAY GND | any "-" point on the relay board — there is a convenient one next to R2 |
 | J1.1 | BTN+ / BTN− | GPIO9 / GND — the HomeSpan control button |
-| J1.2 | BTN LED+ / BTN LED− | 5 V / LED in the button, driven from GPIO8 |
+| J1.2 | BTN LED+ / BTN LED− | 5 V / LED in the button, driven from GPIO8 through the driver on the adapter board |
 | J3 | 5 V / GND | the separate isolated supply for the ESP32 |
 
 Only three wires go to the relay board; R3 has to be unsoldered first.
+
+Pin summary:
+
+| GPIO | Function |
+|---|---|
+| GPIO3 | Relay control output to the base of Q1 |
+| GPIO8 | Service-button LED and HomeSpan status LED (active low) |
+| GPIO9 | HomeSpan control button |
+| GPIO10 | Relay controller output input |
 
 ## 3D printed case
 
@@ -95,6 +135,86 @@ Two models in [`3d models/`](3d%20models):
 - `RfSwitchTopCase.stl` — the lid.
 
 Print both, put the adapter board and the ESP32 inside, and route the three wires to the relay board.
+
+## Firmware
+
+The sketch is built with **HomeSpan 2.1.8** and **ESP32 core 3.3.12**. The compiled image uses about 1.5 MB (74%) of
+the 2 MB OTA partition and about 51 KB of RAM.
+
+`FIRMWARE_VERSION` (`1.0.4.0`) is defined once and used in the `FirmwareRevision` characteristic.
+`homeSpan.setSketchVersion()` also publishes it in the HomeSpan mDNS record and serial log; it is not a HomeKit value.
+Bump the constant whenever the firmware changes.
+
+### Flashing
+
+1. Open `SmartRfSwitch.ino` in the Arduino IDE.
+2. Select **ESP32C3 Dev Module**, the correct port, and the settings above.
+3. Upload over USB. The first installation, and any change of the partition scheme, must be done over USB because the
+   partition table is written over the serial connection.
+4. Open the Serial Monitor at **115200** baud to see HomeSpan logs (optional).
+
+Optional command-line build:
+
+```bash
+arduino-cli compile --fqbn "esp32:esp32:esp32c3:CDCOnBoot=cdc,CPUFreq=80,FlashMode=qio,FlashSize=4M,PartitionScheme=no_fs,UploadSpeed=921600" .
+```
+
+### OTA updates
+
+OTA is enabled with `homeSpan.enableOTA()` in `setup()`, before `homeSpan.begin()`. The sketch uses the
+**No FS 4MB (2MB APP x2)** partition scheme: two 2 MB application partitions, so OTA writes the inactive one while the
+current firmware keeps running.
+
+#### Updating over Wi-Fi
+
+1. Power the device and make sure it is connected to the same network as your computer.
+2. In the Arduino IDE, open **Tools → Port** and select the device's **network port**. It appears after the device
+   joins Wi-Fi; it is not a serial port.
+3. Upload the sketch. On the first OTA upload the IDE asks for the OTA password: **`homespan-ota`**. The IDE keeps the
+   password in memory for the rest of the session.
+4. The device reboots into the new firmware. Wi-Fi credentials and HomeKit pairing are preserved.
+
+The first installation — and any change of the partition scheme — must be done over USB. OTA also requires the device
+to be online; if Wi-Fi is unavailable, use USB.
+
+#### Changing the OTA password
+
+The default OTA password is **`homespan-ota`**. To change it in the sketch, pass a password to `enableOTA()` before
+`homeSpan.begin()`:
+
+```cpp
+homeSpan.enableOTA("my-new-password");
+```
+
+The password must be 1–32 characters. HomeSpan hashes it before use, but the plaintext is still compiled into the
+firmware; for a secret password, use the HomeSpan CLI `O` command, which stores only a hash in NVS. A password set in
+the sketch takes precedence over the NVS value and does not change it. The default password is public — change it if
+the switch is on a shared network.
+
+#### Safety checks
+
+With the default `safeLoad` enabled, HomeSpan rejects OTA images that are not HomeSpan sketches. After an OTA reboot,
+the new sketch must also call `homeSpan.enableOTA()`; if it does not, the device rolls back to the previous firmware.
+This sketch calls `enableOTA()`, so OTA updates work with these safety checks.
+
+#### Rollback
+
+The sketch includes `SpanRollback.h`, so an OTA image is not marked valid automatically. It stays `PENDING_VERIFY`
+until `MarkOtaValid()` calls `homeSpan.markSketchOK()` from the polling callback, after the first `homeSpan.poll()`.
+
+If the new firmware crashes before that point, the bootloader rolls back to the previous valid firmware on the next
+reboot. USB uploads are not affected. Every firmware uploaded via OTA must include `SpanRollback.h` and call
+`markSketchOK()`; otherwise the Arduino core validates it before `setup()` and rollback is not possible. Once the
+sketch is marked valid, a later crash no longer rolls back.
+
+### Pairing code
+
+The default code is **631-45-322** (digits `63145322`), set with `homeSpan.setPairingCode("63145322")`.
+
+- To change it permanently, edit that line and reflash.
+- HomeSpan also allows changing the code at runtime. This sketch calls `setPairingCode()` on every boot, so the
+  compiled-in code is restored after a reboot. For a permanent change, edit the sketch.
+- During Wi-Fi setup, leave the pairing code field blank to keep the compiled-in code.
 
 ## First start and pairing
 
@@ -107,8 +227,10 @@ Print both, put the adapter board and the ESP32 inside, and route the three wire
 
 The device needs a **2.4 GHz** network — the ESP32-C3 has no 5 GHz radio.
 
-The button on GPIO9 is the HomeSpan service button. It is used for setup only: it puts the device back into pairing
-mode and resets the HomeKit pairing. See the [HomeSpan documentation](https://github.com/HomeSpan/HomeSpan) for the
+The button on GPIO9 is the HomeSpan service button. It is used for setup only: it can start Wi-Fi setup, delete the
+HomeKit pairing, or reset the device. In command mode, short presses cycle through the menu; a ~3 s hold selects the
+item. Menu item 3 starts Wi-Fi setup, item 4 deletes the HomeKit pairing data, and item 5 erases the Wi-Fi credentials.
+A ~10 s hold performs a factory reset. See the [HomeSpan documentation](https://github.com/HomeSpan/HomeSpan) for the
 exact gestures.
 
 ## Behaviour notes
@@ -116,10 +238,15 @@ exact gestures.
 - The firmware starts with the relay **off** and drives the control line low, so after a power cut the light stays off
   until someone switches it on.
 - The state is not stored in NVS. HomeKit also starts from "off" after a reboot.
-- There is **no OTA**: the partition scheme is `Huge APP`, so updates are done over USB.
+- OTA is enabled; the partition scheme is `No FS 4MB (2MB APP x2)`. The first installation and any partition-scheme
+  change are done over USB. The default OTA password is `homespan-ota`.
 - The pairing code is fixed in the sketch (`homeSpan.setPairingCode("63145322")`).
+- The wall button toggles the ESP32 state. A new edge within 1 s of the previous one is ignored; lower
+  `TIME_BETWEEN_PULSES` and reflash if you need faster repeated presses.
 - If the Home app and the wall button ever disagree, press the wall button once: the firmware toggles its state and
   then drives the relay to match, so they come back in sync.
+- The service-button LED is wired active-low: GPIO8 LOW turns it on. HomeSpan's built-in status patterns therefore
+  appear inverted.
 
 ## Troubleshooting
 
@@ -127,10 +254,22 @@ exact gestures.
   Press the service button to reset the HomeKit pairing and try again.
 - **The wall button does nothing** — check the SWITCH SIGNAL wire and that GPIO10 really sees the controller output.
   Remember that R3 must be removed, otherwise the controller keeps driving the transistor itself.
+- **A quick second press is ignored** — the sketch ignores an edge within 1 s of the previous one. Wait a second, or
+  lower `TIME_BETWEEN_PULSES` and reflash.
 - **The light does not switch from the Home app** — check the RELAY SWITCH wire and the common ground at J2.
 - **Nothing works at all after a reboot** — the ESP32 side needs its own isolated 5 V supply; the relay will not power
   it.
+- **The status LED is inverted** — the LED in the service button is active-low, so HomeSpan's patterns look reversed.
 - **Serial output is empty** — `ESP CDC On Boot` must be enabled and the monitor speed must be 115200.
+- **No OTA network port in the Arduino IDE** — the device must be connected to Wi-Fi and on the same subnet as the
+  computer; wait a minute and check the serial log for `Starting OTA Server`.
+- **OTA upload fails with an authentication error** — use the OTA password (default `homespan-ota`); if it was
+  changed, use the new password, or connect USB and set a new one with the CLI `O` command.
+- **OTA upload is rejected or the device rolls back** — the new sketch must be a HomeSpan sketch and must call
+  `homeSpan.enableOTA()`; check that the partition scheme includes OTA.
+- **OTA sketch does not fit** — the OTA app partition is 2 MB; the current firmware uses about 74% of it.
+- **After OTA the device returns to the previous firmware** — the new image crashed before `markSketchOK()`, does not
+  call `markSketchOK()`, or does not call `enableOTA()`; check the serial log and the new sketch.
 
 ## The story
 
@@ -198,9 +337,39 @@ A small box was printed, the button was connected — and that is the whole buil
 <img width="1200" height="636" alt="Assembled switch" src="https://github.com/user-attachments/assets/4875408d-8865-4866-8cbd-5699a69b8152" />
 
 The firmware logic is simple: the control signal is a level, so an interrupt on its change tells us the button was
-pressed, and what to do next depends only on the ESP32's own state. That is what lets both the wall button and Apple
-Home drive the same relay without stepping on each other.
+pressed, and what to do next depends only on the ESP32's own state. A 1-second guard ignores bounce and noise; a second
+press within that window is treated as one. That is what lets both the wall button and Apple Home drive the same relay
+without stepping on each other.
+
+## Project layout
+
+```
+.
+├── SmartRfSwitch.ino   # firmware
+├── README.md
+├── LICENSE              # GPL-3.0
+├── wiring/
+│   ├── SmartRfSwitchWiring.png
+│   └── SmartRfSwitch.fzz
+├── 3d models/
+│   ├── RfSwitchCase.stl
+│   └── RfSwitchTopCase.stl
+└── .github/
+    ├── social-preview.png
+    ├── FUNDING.yml
+    └── ISSUE_TEMPLATE/
+        ├── bug_report.md
+        └── feature_request.md
+```
+
+## See also
+
+- [HomeSpan](https://github.com/HomeSpan/HomeSpan) — HomeKit implementation for ESP32
+- [dronetales.net/rfswitch.htm](https://dronetales.net/rfswitch.htm) — project page
+- [Telegram channel](https://t.me/drone_tales)
 
 ## License
 
-GPL-3.0 — see [LICENSE](LICENSE).
+This project is licensed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
+
+Apple Home, HomeKit, HomePod, iPhone and iPad are trademarks of Apple Inc. This project is not affiliated with Apple.
