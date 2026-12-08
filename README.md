@@ -219,11 +219,14 @@ The default code is **631-45-322** (digits `63145322`), set with `homeSpan.setPa
 ## First start and pairing
 
 1. Flash the sketch and open the Serial Monitor at **115200**.
-2. On the first boot, HomeSpan opens its own Wi-Fi access point for setup. The network name and password are printed
-   on the serial console.
-3. Join that network from your phone and add the accessory in the Home app with the setup code **631-45-322**
-   (eight digits `63145322`, as set in the firmware).
-4. After pairing, the device joins your home Wi-Fi and appears in the Home app as a lamp.
+2. On the first boot, HomeSpan opens its own Wi-Fi access point for setup. The network name (`HomeSpan-Setup`) and
+   password (`homespan`) are printed on the serial console.
+3. Join that network from your phone. The setup page should open automatically; if it does not, open
+   [http://192.168.4.1](http://192.168.4.1).
+4. Select your **2.4 GHz** home network, enter its password, and leave the pairing code field blank to keep the
+   compiled-in code. Save; the device reboots and joins your home Wi-Fi.
+5. In the Home app, choose **+ → Add Accessory → More Options**, select **DroneTales RF Switching Lamp**, and
+   enter the setup code **631-45-322** (digits `63145322`). Assign a room and a name.
 
 The device needs a **2.4 GHz** network — the ESP32-C3 has no 5 GHz radio.
 
