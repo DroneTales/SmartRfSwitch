@@ -29,7 +29,7 @@ Questions are welcome in my [Telegram channel](https://t.me/drone_tales).
 
 - Wireless switch and relay set (433 MHz) - 1 pc. — the relay is modified; the RF wall button is reused as is
 - ESP32C3FN4 Super Mini - 1 pc.
-- 2N3904 transistor - 2 pcs. — driver for the LED in the service button
+- 2N3904 transistor - 2 pcs. — driver for the service-button LED; compensates the onboard LED inversion
 - NEC2561 optocoupler - 2 pcs. — one for each direction between the relay board and the ESP32
 - Button with a built-in LED - 1 pc. — the HomeSpan service button on the case
 - 1 kΩ resistor - 4 pcs.
@@ -113,7 +113,7 @@ The full schematic, editable in [Fritzing](https://fritzing.org/), is in `wiring
 | J2 | RELAY SWITCH | base of Q1 on the relay board (bottom pad of R3), driven by GPIO3 |
 | J2 | RELAY GND | any "-" point on the relay board — there is a convenient one next to R2 |
 | J1.1 | BTN+ / BTN− | GPIO9 / GND — the HomeSpan control button |
-| J1.2 | BTN LED+ / BTN LED− | 5 V / LED in the button, driven from GPIO8 through the driver on the adapter board |
+| J1.2 | BTN LED+ / BTN LED− | 5 V / LED in the button, driven from GPIO8 through the transistor stage; the LED is non-inverted |
 | J3 | 5 V / GND | the separate isolated supply for the ESP32 |
 
 Only three wires go to the relay board; R3 has to be unsoldered first.
@@ -123,7 +123,7 @@ Pin summary:
 | GPIO | Function |
 |---|---|
 | GPIO3 | Relay control output to the base of Q1 |
-| GPIO8 | Service-button LED and HomeSpan status LED (active low) |
+| GPIO8 | Status LED output: onboard LED is active-low; service-button LED is non-inverted |
 | GPIO9 | HomeSpan control button |
 | GPIO10 | Relay controller output input |
 
@@ -245,8 +245,9 @@ exact gestures.
   `TIME_BETWEEN_PULSES` and reflash if you need faster repeated presses.
 - If the Home app and the wall button ever disagree, press the wall button once: the firmware toggles its state and
   then drives the relay to match, so they come back in sync.
-- The service-button LED is wired active-low: GPIO8 LOW turns it on. HomeSpan's built-in status patterns therefore
-  appear inverted.
+- The onboard LED on the ESP32-C3 SuperMini is connected between GPIO8 and + through a resistor, so it is
+  active-low and shows the opposite of the HomeSpan status. The service-button LED is driven through the
+  two-transistor stage and is not inverted; use it as the status indicator.
 
 ## Troubleshooting
 
@@ -259,7 +260,8 @@ exact gestures.
 - **The light does not switch from the Home app** — check the RELAY SWITCH wire and the common ground at J2.
 - **Nothing works at all after a reboot** — the ESP32 side needs its own isolated 5 V supply; the relay will not power
   it.
-- **The status LED is inverted** — the LED in the service button is active-low, so HomeSpan's patterns look reversed.
+- **The onboard status LED is inverted** — expected: the ESP32-C3 SuperMini LED on GPIO8 is active-low. The
+  service-button LED is driven through the transistor stage and is not inverted; watch that LED for HomeSpan status.
 - **Serial output is empty** — `ESP CDC On Boot` must be enabled and the monitor speed must be 115200.
 - **No OTA network port in the Arduino IDE** — the device must be connected to Wi-Fi and on the same subnet as the
   computer; wait a minute and check the serial log for `Starting OTA Server`.

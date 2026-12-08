@@ -66,9 +66,9 @@ struct RfSwitchingLamp : Service::LightBulb
     
     bool update()
     {
-        LampState = FPower->getNewVal();
-        CurrentLampState = LampState;
-        digitalWrite(SWITCH_CONTROL_PIN, LampState ? HIGH : LOW);
+        CurrentLampState = FPower->getNewVal();
+        digitalWrite(SWITCH_CONTROL_PIN, CurrentLampState ? HIGH : LOW);
+        LampState = CurrentLampState;
         return true;
     }
 };
