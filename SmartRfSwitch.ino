@@ -10,13 +10,22 @@
 //   - Flash Mode: QIO
 //   - Flash Size: 4MB (32Mb)
 //   - JTAG Adapter: Disabled
-//   - Partition Scheme: Huge APP (3MB No OTA/1MB SPIFFS)
+//   - Partition Scheme: No FS 4MB (2MB APP x2)
 //   - Upload Speed: 921600
 //   - Zigbee Mode: Disabled
 //   - Programmer: Esptool
 // ===============================================================
 
 #include <HomeSpan.h>
+#include "SpanRollback.h"
+
+
+/**************************************************************************************/
+/*                                  Firmware version                                  */
+
+const char* const FIRMWARE_VERSION = "1.0.4.0";
+
+/**************************************************************************************/
 
 
 /**************************************************************************************/
@@ -27,6 +36,15 @@
 
 #define SWITCH_SIGNAL_PIN   GPIO_NUM_10
 #define SWITCH_CONTROL_PIN  GPIO_NUM_3
+
+/**************************************************************************************/
+
+
+/**************************************************************************************/
+/*                                     Constants                                      */
+
+// Minimal time between interrupts when switch should be detected.
+constexpr uint32_t TIME_BETWEEN_PULSES = 1000;
 
 /**************************************************************************************/
 
@@ -59,13 +77,31 @@ struct RfSwitchingLamp : Service::LightBulb
 
 
 /**************************************************************************************/
+/*                                OTA helper functions                                */
+
+void MarkOtaValid()
+{
+    homeSpan.markSketchOK();
+}
+
+/**************************************************************************************/
+
+
+/**************************************************************************************/
 /*                                 Arduino  rountines                                 */
 
 RfSwitchingLamp* Lamp;
 
 void IRAM_ATTR SwitchSignalInterrupt()
 {
-    LampState = !LampState;
+    static uint32_t LastMillis = 0;
+
+    // Ignore any pulses shorter than TIME_BETWEEN_PULSES.
+    if (millis() - LastMillis > TIME_BETWEEN_PULSES)
+    {
+        LampState = !LampState;
+        LastMillis = millis();
+    }
 }
 
 // Arduino initialization routine.
@@ -89,7 +125,9 @@ void setup()
     homeSpan.setControlPin(CONTROL_PIN);
     homeSpan.setStatusPin(STATUS_LED_PIN);
     homeSpan.setPairingCode("63145322");
-    // Start HomeSpan.
+    homeSpan.setSketchVersion(FIRMWARE_VERSION);
+    homeSpan.setPollingCallback(MarkOtaValid);
+    homeSpan.enableOTA();
     homeSpan.begin(Category::Lighting, "DroneTales RF Switching Lamp");
 
     // Build device's serial number.
@@ -103,7 +141,7 @@ void setup()
     new Characteristic::Manufacturer("DroneTales");
     new Characteristic::SerialNumber(Sn);
     new Characteristic::Model("DroneTales RF Switching Lamp");
-    new Characteristic::FirmwareRevision("1.0.0.0");
+    new Characteristic::FirmwareRevision(FIRMWARE_VERSION);
     Lamp = new RfSwitchingLamp();
 
     // Attach remote control interrupt.
