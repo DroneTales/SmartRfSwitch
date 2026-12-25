@@ -145,6 +145,20 @@ the 2 MB OTA partition and about 51 KB of RAM.
 `homeSpan.setSketchVersion()` also publishes it in the HomeSpan mDNS record and serial log; it is not a HomeKit value.
 Bump the constant whenever the firmware changes.
 
+### Network name
+
+The sketch calls `homeSpan.begin(Category::Lighting, "DroneTales RF Switching Lamp", "RfSwitch")`.
+
+- `DroneTales RF Switching Lamp` is the HomeKit and mDNS display name.
+- `RfSwitch` is the host name base. HomeSpan appends the device's 6-byte Accessory ID, so the full mDNS/OTA host
+  name is `RfSwitch-<device-id>.local` (the ID is 12 hex digits). The ID and the full host name are printed in the
+  serial log at boot.
+- `HomeSpan-Setup` is only the temporary setup access point, not the device's host name.
+
+The OTA server uses the same host name. If you need exactly `RfSwitch.local`, call
+`homeSpan.setHostNameSuffix("");` before `homeSpan.begin()`; with more than one device, the default ID suffix keeps
+the host names unique.
+
 ### Flashing
 
 1. Open `SmartRfSwitch.ino` in the Arduino IDE.
@@ -169,7 +183,7 @@ current firmware keeps running.
 
 1. Power the device and make sure it is connected to the same network as your computer.
 2. In the Arduino IDE, open **Tools → Port** and select the device's **network port**. It appears after the device
-   joins Wi-Fi; it is not a serial port.
+   joins Wi-Fi; it is not a serial port. The port is associated with the `RfSwitch-<device-id>` host name.
 3. Upload the sketch. On the first OTA upload the IDE asks for the OTA password: **`homespan-ota`**. The IDE keeps the
    password in memory for the rest of the session.
 4. The device reboots into the new firmware. Wi-Fi credentials and HomeKit pairing are preserved.
