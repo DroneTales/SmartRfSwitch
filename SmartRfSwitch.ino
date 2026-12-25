@@ -128,7 +128,7 @@ void setup()
     homeSpan.setSketchVersion(FIRMWARE_VERSION);
     homeSpan.setPollingCallback(MarkOtaValid);
     homeSpan.enableOTA();
-    homeSpan.begin(Category::Lighting, "DroneTales RF Switching Lamp");
+    homeSpan.begin(Category::Lighting, "DroneTales RF Switching Lamp", "RfSwitch");
 
     // Build device's serial number.
     char Sn[24];
